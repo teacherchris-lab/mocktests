@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B1 Preliminary — Mock Exam</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #1A4C8B; --blue-light: #E8F0FB; --blue-mid: #3B6FC4;
+    --text: #1a1a1a; --text-muted: #5a6070; --border: #d0d5e0;
+    --bg: #f5f6fa; --white: #ffffff;
+    --success: #1a6b3c; --success-bg: #e6f4ed;
+    --danger: #b91c1c; --danger-bg: #fef2f2;
+    --warning: #92400e; --warning-bg: #fffbeb;
+    --radius: 8px; --radius-lg: 14px;
+  }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; font-size: 15px; line-height: 1.6;
+    -webkit-user-select: none; user-select: none;
+  }
+  textarea, input[type="text"] { -webkit-user-select: text; user-select: text; }
+
+  /* ── Start screen ── */
+  #start-screen {
+    max-width: 520px; margin: 80px auto; padding: 0 24px; text-align: center;
+  }
+  #start-screen .logo {
+    width: 64px; height: 64px; background: var(--blue);
+    border-radius: 16px; margin: 0 auto 24px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #start-screen .logo svg { width: 32px; height: 32px; color: white; }
+  #start-screen h1 { font-size: 24px; font-weight: 700; color: var(--blue); margin-bottom: 8px; }
+  #start-screen .subtitle { font-size: 15px; color: var(--text-muted); margin-bottom: 32px; }
+  .start-card {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 28px;
+    text-align: left; margin-bottom: 16px;
+  }
+  .start-card label { font-size: 13px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 8px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .start-card input[type="text"] {
+    width: 100%; padding: 11px 14px; border: 1px solid var(--border);
+    border-radius: var(--radius); font-size: 15px; font-family: inherit;
+    outline: none; color: var(--text); background: var(--bg);
+  }
+  .start-card input[type="text"]:focus { border-color: var(--blue-mid); background: white; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .info-cell { background: var(--blue-light); border-radius: var(--radius); padding: 14px 10px; text-align: center; }
+  .info-cell .val { font-size: 20px; font-weight: 700; color: var(--blue); }
+  .info-cell .lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .rules-list { list-style: none; padding: 0; }
+  .rules-list li { font-size: 13px; color: var(--text-muted); padding: 5px 0; display: flex; gap: 8px; }
+  .rules-list li::before { content: "•"; color: var(--blue); font-weight: 700; flex-shrink: 0; }
+  #start-err { color: var(--danger); font-size: 13px; margin-top: 8px; display: none; }
+
+  /* ── Header ── */
+  #header {
+    background: var(--blue); color: white; padding: 0 24px; height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100; display: none;
+  }
+  #header-left { display: flex; align-items: center; gap: 12px; }
+  #exam-title { font-size: 15px; font-weight: 600; }
+  #student-chip {
+    background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 20px; font-size: 12px; padding: 2px 10px; font-weight: 500;
+  }
+  #part-badge {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px; font-size: 12px; padding: 2px 10px;
+  }
+  #timer-block {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: var(--radius); padding: 5px 14px;
+    font-variant-numeric: tabular-nums; font-size: 18px;
+    font-weight: 700; letter-spacing: 0.04em;
+  }
+  #timer-block svg { width: 16px; height: 16px; opacity: 0.8; }
+  #timer-block.warning { background: #f59e0b; border-color: #d97706; }
+  #timer-block.danger { background: #ef4444; border-color: #dc2626; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.7} }
+
+  #progress-bar { height: 3px; background: var(--border); display: none; }
+  #progress-fill { height: 100%; background: var(--blue-mid); transition: width 0.4s ease; }
+
+  #section-nav {
+    background: var(--white); border-bottom: 1px solid var(--border);
+    padding: 0 24px; display: none; gap: 0; overflow-x: auto;
+  }
+  .nav-tab {
+    padding: 12px 18px; font-size: 13px; font-weight: 500;
+    color: var(--text-muted); border-bottom: 2px solid transparent;
+    cursor: default; white-space: nowrap; display: flex; align-items: center; gap: 6px;
+  }
+  .nav-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .nav-tab.done { color: var(--success); }
+  .nav-tab .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.5; }
+  .nav-tab.active .dot { opacity: 1; }
+
+  #main { max-width: 900px; margin: 0 auto; padding: 28px 24px 80px; display: none; }
+
+  .instructions {
+    background: var(--blue-light); border: 1px solid #c0d0ee;
+    border-radius: var(--radius); padding: 14px 18px; font-size: 13px;
+    color: #1a3a6b; margin-bottom: 24px; line-height: 1.5;
+  }
+  .instructions strong { font-weight: 600; }
+  .part-header { margin-bottom: 24px; }
+  .part-header h2 { font-size: 20px; font-weight: 700; color: var(--blue); margin-bottom: 4px; }
+  .part-header p { font-size: 14px; color: var(--text-muted); }
+  .reading-text {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 22px 26px; margin-bottom: 24px;
+    font-size: 15px; line-height: 1.75;
+  }
+  .reading-text h3 { font-size: 16px; font-weight: 700; margin-bottom: 12px; color: var(--blue); }
+  .reading-text p { margin-bottom: 12px; }
+  .reading-text p:last-child { margin-bottom: 0; }
+
+  .question-card {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 14px;
+    transition: border-color 0.15s;
+  }
+  .question-card.answered { border-color: #a0c4a0; }
+  .question-num { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .question-text { font-size: 15px; font-weight: 500; margin-bottom: 14px; line-height: 1.5; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer; font-size: 14px; transition: background 0.1s, border-color 0.1s;
+  }
+  .option:hover { background: var(--blue-light); border-color: #a0b8e0; }
+  .option input[type="radio"] { accent-color: var(--blue); width: 16px; height: 16px; flex-shrink: 0; }
+  .option-letter {
+    width: 22px; height: 22px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 50%; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted); flex-shrink: 0;
+  }
+  .option.selected { background: var(--blue-light); border-color: var(--blue-mid); }
+  .option.selected .option-letter { background: var(--blue); border-color: var(--blue); color: white; }
+
+  #audio-section {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 22px 26px; margin-bottom: 24px;
+  }
+  #audio-section h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--blue); }
+  #audio-section p { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+  #play-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--blue); color: white; border: none;
+    border-radius: var(--radius); padding: 10px 20px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  #play-btn:hover:not(:disabled) { background: var(--blue-mid); }
+  #play-btn:disabled { background: #9aabb8; cursor: not-allowed; }
+  #play-btn svg { width: 18px; height: 18px; }
+  #audio-status { margin-top: 12px; font-size: 13px; padding: 8px 12px; border-radius: var(--radius); }
+  #audio-status.playing { background: var(--success-bg); color: var(--success); }
+  #audio-status.done { background: var(--warning-bg); color: var(--warning); }
+  #audio-progress-wrap { margin-top: 10px; height: 4px; background: var(--border); border-radius: 2px; display: none; }
+  #audio-progress-fill { height: 100%; background: var(--blue-mid); border-radius: 2px; width: 0%; transition: width 0.5s linear; }
+
+  .writing-card {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 22px 26px; margin-bottom: 14px;
+  }
+  .writing-prompt { font-size: 15px; line-height: 1.7; margin-bottom: 18px; }
+  .writing-prompt ul { margin-left: 20px; margin-top: 8px; }
+  .writing-card textarea {
+    width: 100%; min-height: 180px; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; font-size: 14px;
+    font-family: inherit; resize: vertical; outline: none;
+    color: var(--text); background: var(--bg); line-height: 1.6;
+  }
+  .writing-card textarea:focus { border-color: var(--blue-mid); background: white; }
+  .word-count { margin-top: 8px; font-size: 12px; color: var(--text-muted); text-align: right; }
+  .word-count.ok { color: var(--success); }
+
+  #bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--white); border-top: 1px solid var(--border);
+    padding: 12px 24px; display: none;
+    justify-content: space-between; align-items: center; z-index: 100;
+  }
+  #answered-count { font-size: 13px; color: var(--text-muted); }
+  .btn {
+    padding: 10px 24px; border-radius: var(--radius); font-size: 14px;
+    font-weight: 600; cursor: pointer; border: none; transition: background 0.15s;
+  }
+  .btn-primary { background: var(--blue); color: white; }
+  .btn-primary:hover { background: var(--blue-mid); }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger { background: #dc2626; color: white; }
+  .btn-danger:hover { background: #b91c1c; }
+  #btn-row { display: flex; gap: 10px; }
+
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(10,20,40,0.7); z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .overlay-card {
+    background: white; border-radius: var(--radius-lg); padding: 36px 40px;
+    max-width: 500px; width: 90%; text-align: center;
+  }
+  .overlay-card h2 { font-size: 22px; font-weight: 700; color: var(--blue); margin-bottom: 10px; }
+  .overlay-card p { font-size: 15px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; }
+  .overlay-card .big-icon { font-size: 48px; margin-bottom: 16px; }
+  .overlay-card .btn { width: 100%; margin-top: 10px; font-size: 15px; padding: 13px; }
+  .unanswered-list {
+    text-align: left; background: var(--warning-bg); border: 1px solid #fde68a;
+    border-radius: var(--radius); padding: 12px 16px; font-size: 13px;
+    color: var(--warning); margin-bottom: 20px;
+  }
+
+  /* ── Submitted screen ── */
+  #submitted-screen { display: none; max-width: 640px; margin: 60px auto; padding: 0 24px; text-align: center; }
+  #submitted-screen h1 { font-size: 26px; font-weight: 700; color: var(--blue); margin-bottom: 12px; }
+  #submitted-screen > p { font-size: 15px; color: var(--text-muted); line-height: 1.65; }
+  .summary-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin: 28px 0; }
+  .summary-cell { background: var(--blue-light); border-radius: var(--radius-lg); padding: 18px 12px; }
+  .summary-cell .val { font-size: 26px; font-weight: 700; color: var(--blue); }
+  .summary-cell .lbl { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .answers-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; margin-top: 24px; }
+  .answers-table th { background: var(--blue); color: white; padding: 9px 14px; font-weight: 600; }
+  .answers-table td { padding: 8px 14px; border-bottom: 1px solid var(--border); }
+  .answers-table tr:nth-child(even) td { background: var(--bg); }
+  .correct { color: var(--success); font-weight: 600; }
+  .incorrect { color: var(--danger); font-weight: 600; }
+  .writing-preview-box {
+    margin-top: 24px; padding: 18px; background: var(--blue-light);
+    border-radius: var(--radius-lg); text-align: left;
+  }
+  .writing-preview-box strong { color: var(--blue); font-size: 14px; }
+  #writing-preview { margin-top: 10px; font-size: 14px; color: var(--text-muted); white-space: pre-wrap; line-height: 1.65; }
+
+  /* ── Sending overlay ── */
+  #sending-overlay .spinner {
+    width: 40px; height: 40px; border: 3px solid var(--border);
+    border-top-color: var(--blue); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 20px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Setup banner ── */
+  #setup-banner {
+    background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius);
+    padding: 14px 18px; font-size: 13px; color: #78350f;
+    margin-bottom: 20px; line-height: 1.6;
+  }
+  #setup-banner strong { font-weight: 600; }
+  #setup-banner code {
+    background: #fef3c7; padding: 1px 5px; border-radius: 4px;
+    font-family: monospace; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ START SCREEN ══════════ -->
+<div id="start-screen">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+    </svg>
+  </div>
+  <h1>B1 Preliminary</h1>
+  <p class="subtitle">Mock exam — Reading, Listening & Writing</p>
+
+  <div class="start-card">
+    <div class="info-grid">
+      <div class="info-cell"><div class="val">60</div><div class="lbl">Minutes</div></div>
+      <div class="info-cell"><div class="val">3</div><div class="lbl">Sections</div></div>
+      <div class="info-cell"><div class="val">8+1</div><div class="lbl">Questions</div></div>
+    </div>
+    <ul class="rules-list">
+      <li>Read all questions carefully before answering.</li>
+      <li>The listening recording plays once only — you cannot replay it.</li>
+      <li>Write between 100 and 150 words for the writing task.</li>
+      <li>You cannot copy or paste text during the exam.</li>
+      <li>Your answers are automatically saved when you submit.</li>
+    </ul>
+  </div>
+
+  <div class="start-card">
+    <label for="student-name">Your full name</label>
+    <input type="text" id="student-name" placeholder="e.g. María González" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div id="start-err">Please enter your full name before starting.</div>
+  </div>
+
+  <button class="btn btn-primary" style="width:100%;font-size:16px;padding:14px;" onclick="startExam()">
+    Start exam →
+  </button>
+</div>
+
+<!-- ══════════ EXAM UI ══════════ -->
+<div id="header">
+  <div id="header-left">
+    <span id="exam-title">B1 Preliminary — Mock Exam</span>
+    <span id="student-chip"></span>
+    <span id="part-badge">Part 1 of 3</span>
+  </div>
+  <div id="timer-block">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <span id="timer-display">60:00</span>
+  </div>
+</div>
+<div id="progress-bar"><div id="progress-fill" style="width:0%"></div></div>
+<div id="section-nav" style="display:flex">
+  <div class="nav-tab active" id="tab-reading"><span class="dot"></span> Reading</div>
+  <div class="nav-tab" id="tab-listening"><span class="dot"></span> Listening</div>
+  <div class="nav-tab" id="tab-writing"><span class="dot"></span> Writing</div>
+</div>
+
+<div id="main">
+
+  <!-- ── Reading ── -->
+  <div id="section-reading">
+    <div class="part-header">
+      <h2>Reading — Part 1</h2>
+      <p>Read the text and answer questions 1–5. Choose the best answer (A, B, or C).</p>
+    </div>
+    <div class="instructions"><strong>Instructions:</strong> Read the text carefully. For each question, choose the answer which fits best. Mark one letter only.</div>
+    <div class="reading-text">
+      <h3>The World's Loneliest Library</h3>
+      <p>Deep in the Scottish Highlands, a former shepherd's cottage has been transformed into what its owner, Margaret Ellison, calls "the world's loneliest library." Visitors must walk three miles along a coastal path to reach the stone building, which contains more than 2,000 donated books.</p>
+      <p>Ellison, a retired schoolteacher, opened the library five years ago after collecting books that local residents were planning to throw away. "I couldn't bear to see them destroyed," she explains. "People drove from all over the region to donate their unwanted books."</p>
+      <p>The library operates on an honour system — there is no librarian and no membership required. Visitors are simply asked to sign a guest book and, if possible, bring a book to leave in exchange for the one they take. Since opening, the library has welcomed guests from over 40 countries, and Ellison receives regular letters from grateful readers around the world.</p>
+    </div>
+
+    <div class="question-card" id="qc-1">
+      <div class="question-num">Question 1</div>
+      <div class="question-text">How do visitors get to the library?</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q1" value="A"> <span class="option-letter">A</span> They drive along a coastal road.</label>
+        <label class="option"><input type="radio" name="q1" value="B"> <span class="option-letter">B</span> They walk along a path near the sea.</label>
+        <label class="option"><input type="radio" name="q1" value="C"> <span class="option-letter">C</span> They take a boat to a remote island.</label>
+      </div>
+    </div>
+    <div class="question-card" id="qc-2">
+      <div class="question-num">Question 2</div>
+      <div class="question-text">What was the building used for before it became a library?</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q2" value="A"> <span class="option-letter">A</span> A school</label>
+        <label class="option"><input type="radio" name="q2" value="B"> <span class="option-letter">B</span> A home for a shepherd</label>
+        <label class="option"><input type="radio" name="q2" value="C"> <span class="option-letter">C</span> A community centre</label>
+      </div>
+    </div>
+    <div class="question-card" id="qc-3">
+      <div class="question-num">Question 3</div>
+      <div class="question-text">Why did Margaret Ellison start the library?</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q3" value="A"> <span class="option-letter">A</span> She wanted to earn money after retiring.</label>
+        <label class="option"><input type="radio" name="q3" value="B"> <span class="option-letter">B</span> She did not want books to be wasted.</label>
+        <label class="option"><input type="radio" name="q3" value="C"> <span class="option-letter">C</span> She was asked to do it by local residents.</label>
+      </div>
+    </div>
+    <div class="question-card" id="qc-4">
+      <div class="question-num">Question 4</div>
+      <div class="question-text">What are visitors asked to do when they borrow a book?</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q4" value="A"> <span class="option-letter">A</span> Pay a small fee to Margaret Ellison.</label>
+        <label class="option"><input type="radio" name="q4" value="B"> <span class="option-letter">B</span> Sign their name and ideally leave a book.</label>
+        <label class="option"><input type="radio" name="q4" value="C"> <span class="option-letter">C</span> Register as a member of the library.</label>
+      </div>
+    </div>
+    <div class="question-card" id="qc-5">
+      <div class="question-num">Question 5</div>
+      <div class="question-text">What does the text say about the library's visitors?</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q5" value="A"> <span class="option-letter">A</span> Most of them come from Scotland.</label>
+        <label class="option"><input type="radio" name="q5" value="B"> <span class="option-letter">B</span> They have come from many different countries.</label>
+        <label class="option"><input type="radio" name="q5" value="C"> <span class="option-letter">C</span> They have written a book about their experience.</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Listening ── -->
+  <div id="section-listening" style="display:none">
+    <div class="part-header">
+      <h2>Listening — Part 1</h2>
+      <p>You will hear a short conversation. Listen carefully, then answer questions 6–8.</p>
+    </div>
+    <div class="instructions"><strong>Instructions:</strong> The recording plays <strong>once only</strong>. Read the questions before pressing Play. You cannot rewind or replay.</div>
+    <div id="audio-section">
+      <h3>Recording — Track 1</h3>
+      <p>A conversation between two friends about a trip.</p>
+      <button id="play-btn" onclick="startAudio()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Play recording
+      </button>
+      <div id="audio-progress-wrap"><div id="audio-progress-fill"></div></div>
+      <div id="audio-status" style="display:none"></div>
+    </div>
+    <div id="transcript-box" style="display:none" class="reading-text">
+      <h3>Transcript</h3>
+      <p><strong>Anna:</strong> Hi Tom! How was your trip to Barcelona?</p>
+      <p><strong>Tom:</strong> It was brilliant, thanks. We stayed for four days. The weather was perfect — sunny every day.</p>
+      <p><strong>Anna:</strong> Did you visit the Sagrada Família?</p>
+      <p><strong>Tom:</strong> Yes, on the second day. We had to queue for about an hour to get in, but it was absolutely worth it. On the last day we went to the beach and had fresh seafood for lunch.</p>
+      <p><strong>Anna:</strong> Sounds amazing! Was it expensive?</p>
+      <p><strong>Tom:</strong> Not really. We found a small hotel near the city centre — it cost about sixty euros per night. The food was very affordable too, apart from the tourist areas near the main attractions.</p>
+    </div>
+    <div class="question-card" id="qc-6">
+      <div class="question-num">Question 6</div>
+      <div class="question-text">How long did Tom stay in Barcelona?</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q6" value="A"> <span class="option-letter">A</span> Two days</label>
+        <label class="option"><input type="radio" name="q6" value="B"> <span class="option-letter">B</span> Four days</label>
+        <label class="option"><input type="radio" name="q6" value="C"> <span class="option-letter">C</span> One week</label>
+      </div>
+    </div>
+    <div class="question-card" id="qc-7">
+      <div class="question-num">Question 7</div>
+      <div class="question-text">What did Tom say about the Sagrada Família?</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q7" value="A"> <span class="option-letter">A</span> He did not have time to visit it.</label>
+        <label class="option"><input type="radio" name="q7" value="B"> <span class="option-letter">B</span> He visited it on the last day.</label>
+        <label class="option"><input type="radio" name="q7" value="C"> <span class="option-letter">C</span> He had to wait in a queue to enter.</label>
+      </div>
+    </div>
+    <div class="question-card" id="qc-8">
+      <div class="question-num">Question 8</div>
+      <div class="question-text">How much did the hotel cost per night?</div>
+      <div class="options">
+        <label class="option"><input type="radio" name="q8" value="A"> <span class="option-letter">A</span> About €40</label>
+        <label class="option"><input type="radio" name="q8" value="B"> <span class="option-letter">B</span> About €60</label>
+        <label class="option"><input type="radio" name="q8" value="C"> <span class="option-letter">C</span> About €80</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Writing ── -->
+  <div id="section-writing" style="display:none">
+    <div class="part-header">
+      <h2>Writing — Part 1</h2>
+      <p>Read the task and write your answer below.</p>
+    </div>
+    <div class="instructions"><strong>Instructions:</strong> Write between <strong>100 and 150 words</strong>. Do not copy phrases directly from the task. Write in complete sentences.</div>
+    <div class="writing-card">
+      <div class="writing-prompt">
+        <p><strong>You have received an email from your English friend, Jamie.</strong></p><br>
+        <p><em>"I'm coming to visit your town next month for the first time. I'd like to know: what is the best way to get around? Are there good restaurants near the centre? Is there anything special I should visit? Let me know!"</em></p><br>
+        <p>Write an <strong>email to Jamie</strong>. In your email:</p>
+        <ul><li>explain how to get around your town</li><li>recommend a place to eat</li><li>suggest one place to visit</li></ul>
+      </div>
+      <textarea id="writing-answer" placeholder="Write your email here…" onpaste="return false;" oninput="updateWordCount()"></textarea>
+      <div class="word-count" id="word-count">0 words — aim for 100–150</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div id="bottom-nav">
+  <span id="answered-count">0 / 9 answered</span>
+  <div id="btn-row">
+    <button class="btn btn-secondary" id="btn-prev" style="display:none" onclick="prevSection()">← Back</button>
+    <button class="btn btn-primary" id="btn-next" onclick="nextSection()">Continue to Listening →</button>
+    <button class="btn btn-danger" id="btn-submit" style="display:none" onclick="showConfirm()">Submit exam</button>
+  </div>
+</div>
+
+<!-- Confirm -->
+<div class="overlay" id="confirm-overlay">
+  <div class="overlay-card">
+    <div class="big-icon">📋</div>
+    <h2>Submit your exam?</h2>
+    <div id="unanswered-warning" class="unanswered-list" style="display:none"></div>
+    <p id="confirm-msg">Once submitted you cannot make changes.</p>
+    <button class="btn btn-danger" onclick="submitExam()">Yes, submit now</button>
+    <button class="btn btn-secondary" onclick="closeConfirm()">Go back and check</button>
+  </div>
+</div>
+
+<!-- Time up -->
+<div class="overlay" id="timesup-overlay">
+  <div class="overlay-card">
+    <div class="big-icon">⏰</div>
+    <h2>Time is up!</h2>
+    <p>Your exam is being submitted automatically.</p>
+    <button class="btn btn-primary" onclick="submitExam()">OK</button>
+  </div>
+</div>
+
+<!-- Sending -->
+<div class="overlay" id="sending-overlay">
+  <div class="overlay-card">
+    <div class="spinner"></div>
+    <h2>Submitting…</h2>
+    <p id="sending-msg">Saving your answers. Please wait.</p>
+  </div>
+</div>
+
+<!-- Submitted -->
+<div id="submitted-screen">
+  <div style="font-size:52px;margin-bottom:16px;">✅</div>
+  <h1>Exam submitted</h1>
+  <p>Your answers have been saved. Here is your result for the multiple-choice sections. Your writing task will be reviewed by your teacher.</p>
+  <div class="summary-grid">
+    <div class="summary-cell"><div class="val" id="res-reading">—</div><div class="lbl">Reading score</div></div>
+    <div class="summary-cell"><div class="val" id="res-listening">—</div><div class="lbl">Listening score</div></div>
+    <div class="summary-cell"><div class="val" id="res-time">—</div><div class="lbl">Time used</div></div>
+  </div>
+  <table class="answers-table">
+    <thead><tr><th>Question</th><th>Your answer</th><th>Correct</th><th>Result</th></tr></thead>
+    <tbody id="results-tbody"></tbody>
+  </table>
+  <div class="writing-preview-box">
+    <strong>Your writing task</strong>
+    <div id="writing-preview"></div>
+  </div>
+  <p style="margin-top:20px;font-size:13px;color:var(--text-muted);">You may close this window.</p>
+</div>
+
+<!-- ══════════ APPS SCRIPT SETUP GUIDE ══════════ -->
+<div id="setup-guide" style="display:none;max-width:700px;margin:40px auto;padding:0 24px 80px;">
+  <h2 style="color:var(--blue);font-size:20px;margin-bottom:16px;">Google Sheets backend — setup guide</h2>
+  <div id="setup-banner">
+    <strong>One-time setup (takes about 5 minutes).</strong> Follow these steps to connect this exam to your Google Sheet. Once done, every student submission will appear as a new row automatically.
+  </div>
+
+  <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;margin-bottom:14px;">
+    <p style="font-weight:600;color:var(--blue);margin-bottom:12px;">Step 1 — Create a Google Sheet</p>
+    <p style="font-size:14px;color:var(--text-muted);line-height:1.65;">Go to <strong>sheets.google.com</strong> and create a new spreadsheet. Name it "PET Mock Exam Results". Leave it open.</p>
+  </div>
+
+  <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;margin-bottom:14px;">
+    <p style="font-weight:600;color:var(--blue);margin-bottom:12px;">Step 2 — Open Apps Script</p>
+    <p style="font-size:14px;color:var(--text-muted);line-height:1.65;">In the spreadsheet, click <strong>Extensions → Apps Script</strong>. Delete any existing code and paste the script below.</p>
+  </div>
+
+  <div style="background:#1e1e2e;border-radius:var(--radius-lg);padding:20px;margin-bottom:14px;overflow-x:auto;">
+    <pre id="script-code" style="color:#cdd6f4;font-size:12px;font-family:monospace;line-height:1.7;white-space:pre;"></pre>
+  </div>
+  <button class="btn btn-secondary" onclick="copyScript()" style="margin-bottom:14px;font-size:13px;">Copy script to clipboard</button>
+
+  <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;margin-bottom:14px;">
+    <p style="font-weight:600;color:var(--blue);margin-bottom:12px;">Step 3 — Deploy as web app</p>
+    <p style="font-size:14px;color:var(--text-muted);line-height:1.65;">
+      Click <strong>Deploy → New deployment</strong>.<br>
+      Set type to <strong>Web app</strong>.<br>
+      Set "Execute as" to <strong>Me</strong>.<br>
+      Set "Who has access" to <strong>Anyone</strong>.<br>
+      Click <strong>Deploy</strong> and copy the web app URL.
+    </p>
+  </div>
+
+  <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;margin-bottom:14px;">
+    <p style="font-weight:600;color:var(--blue);margin-bottom:12px;">Step 4 — Paste your URL into this file</p>
+    <p style="font-size:14px;color:var(--text-muted);line-height:1.65;">Open <code>pet_mock_exam.html</code> in a text editor. Find the line near the bottom that says <code>SCRIPT_URL = ""</code> and paste your web app URL between the quotes. Save the file and re-upload it.</p>
+  </div>
+
+  <div style="background:var(--success-bg);border:1px solid #a0d4b8;border-radius:var(--radius-lg);padding:18px;font-size:14px;color:var(--success);">
+    <strong>Done!</strong> From now on, every student submission lands in your spreadsheet with their name, timestamp, each answer, their reading/listening score, and their full writing response.
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+//  CONFIGURATION — paste your Apps Script URL here
+// ════════════════════════════════════════════════
+const SCRIPT_URL = "";
+// ════════════════════════════════════════════════
+
+const ANSWERS = { q1:'B', q2:'B', q3:'B', q4:'B', q5:'B', q6:'B', q7:'C', q8:'B' };
+const Q_LABELS = {
+  q1:'Q1 – How do visitors get there?', q2:'Q2 – Previous use of the building?',
+  q3:'Q3 – Why did she start it?', q4:'Q4 – What are visitors asked to do?',
+  q5:'Q5 – What does the text say?', q6:'Q6 – How long did Tom stay?',
+  q7:'Q7 – Sagrada Família?', q8:'Q8 – Hotel cost per night?'
+};
+
+let currentSection = 'reading';
+let timerSeconds = 3600;
+let timerInterval, audioInterval;
+let startTime;
+let submitted = false;
+let studentName = '';
+
+// ── Start screen ──
+function startExam() {
+  const name = document.getElementById('student-name').value.trim();
+  if (!name) { document.getElementById('start-err').style.display = 'block'; return; }
+  studentName = name;
+  startTime = Date.now();
+
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('header').style.display = 'flex';
+  document.getElementById('progress-bar').style.display = 'block';
+  document.getElementById('section-nav').style.display = 'flex';
+  document.getElementById('main').style.display = 'block';
+  document.getElementById('bottom-nav').style.display = 'flex';
+  document.getElementById('student-chip').textContent = name;
+
+  if (!SCRIPT_URL) {
+    document.getElementById('setup-guide').style.display = 'block';
+  }
+
+  startTimer();
+  updateProgress();
+}
+
+// ── Timer ──
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timerSeconds--;
+    const m = Math.floor(timerSeconds / 60);
+    const s = timerSeconds % 60;
+    document.getElementById('timer-display').textContent =
+      String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+    const el = document.getElementById('timer-block');
+    el.classList.remove('warning','danger');
+    if (timerSeconds <= 0) {
+      clearInterval(timerInterval);
+      document.getElementById('timesup-overlay').classList.add('show');
+    } else if (timerSeconds <= 300) el.classList.add('danger');
+    else if (timerSeconds <= 600) el.classList.add('warning');
+  }, 1000);
+}
+
+// ── Options ──
+document.querySelectorAll('.options').forEach(opts => {
+  opts.querySelectorAll('input[type="radio"]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      opts.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+      inp.closest('.option').classList.add('selected');
+      inp.closest('.question-card')?.classList.add('answered');
+      updateAnsweredCount();
+    });
+  });
+});
+
+function updateAnsweredCount() {
+  let n = 0;
+  for (let i = 1; i <= 8; i++) if (document.querySelector(`input[name="q${i}"]:checked`)) n++;
+  const wc = wordCount();
+  if (wc > 0) n++;
+  document.getElementById('answered-count').textContent = n + ' / 9 answered';
+}
+
+function wordCount() {
+  return document.getElementById('writing-answer').value.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function updateWordCount() {
+  const w = wordCount();
+  const el = document.getElementById('word-count');
+  el.textContent = w + ' words — aim for 100–150';
+  el.className = 'word-count' + (w >= 100 && w <= 150 ? ' ok' : '');
+  updateAnsweredCount();
+}
+
+// ── Navigation ──
+function updateProgress() {
+  const pct = {'reading':16,'listening':50,'writing':84};
+  document.getElementById('progress-fill').style.width = pct[currentSection] + '%';
+}
+
+function showSection(name) {
+  currentSection = name;
+  ['reading','listening','writing'].forEach(s => {
+    document.getElementById('section-'+s).style.display = s===name ? 'block' : 'none';
+    document.getElementById('tab-'+s).classList.remove('active');
+  });
+  document.getElementById('tab-'+name).classList.add('active');
+  const badges = {'reading':'Part 1 of 3','listening':'Part 2 of 3','writing':'Part 3 of 3'};
+  document.getElementById('part-badge').textContent = badges[name];
+  document.getElementById('btn-prev').style.display = name==='reading' ? 'none' : 'inline-flex';
+  document.getElementById('btn-next').style.display = name==='writing' ? 'none' : 'inline-flex';
+  document.getElementById('btn-submit').style.display = name==='writing' ? 'inline-flex' : 'none';
+  if (name==='listening') document.getElementById('btn-next').textContent = 'Continue to Writing →';
+  if (name==='reading') document.getElementById('btn-next').textContent = 'Continue to Listening →';
+  updateProgress();
+  window.scrollTo(0,0);
+}
+
+function nextSection() {
+  if (currentSection==='reading') { document.getElementById('tab-reading').classList.add('done'); showSection('listening'); }
+  else if (currentSection==='listening') { document.getElementById('tab-listening').classList.add('done'); showSection('writing'); }
+}
+function prevSection() {
+  if (currentSection==='listening') showSection('reading');
+  else if (currentSection==='writing') showSection('listening');
+}
+
+// ── Audio simulation ──
+let audioPlayed = false;
+function startAudio() {
+  if (audioPlayed) return;
+  audioPlayed = true;
+  const btn = document.getElementById('play-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Playing…';
+  const status = document.getElementById('audio-status');
+  status.style.display = 'block'; status.className = 'audio-status playing';
+  status.textContent = '▶ Recording is playing — listen carefully.';
+  const wrap = document.getElementById('audio-progress-wrap');
+  const fill = document.getElementById('audio-progress-fill');
+  wrap.style.display = 'block';
+  let elapsed = 0; const duration = 35;
+  audioInterval = setInterval(() => {
+    elapsed++;
+    fill.style.width = (elapsed/duration*100)+'%';
+    if (elapsed >= duration) {
+      clearInterval(audioInterval);
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><polygon points="5 3 19 12 5 21 5 3"/></svg> Played (once only)';
+      status.className = 'audio-status done';
+      status.textContent = '✓ Recording finished. You cannot replay it.';
+      document.getElementById('transcript-box').style.display = 'block';
+    }
+  }, 1000);
+}
+
+// ── Confirm / Submit ──
+function showConfirm() {
+  const missing = [];
+  for (let i=1;i<=8;i++) if (!document.querySelector(`input[name="q${i}"]:checked`)) missing.push('Question '+i);
+  const warn = document.getElementById('unanswered-warning');
+  if (missing.length) {
+    warn.style.display = 'block';
+    warn.innerHTML = '<strong>Unanswered:</strong> ' + missing.join(', ');
+    document.getElementById('confirm-msg').textContent = 'You have unanswered questions. You can still submit.';
+  } else {
+    warn.style.display = 'none';
+    document.getElementById('confirm-msg').textContent = 'All questions answered. Once submitted you cannot make changes.';
+  }
+  document.getElementById('confirm-overlay').classList.add('show');
+}
+function closeConfirm() { document.getElementById('confirm-overlay').classList.remove('show'); }
+
+async function submitExam() {
+  if (submitted) return;
+  submitted = true;
+  clearInterval(timerInterval); clearInterval(audioInterval);
+  document.getElementById('confirm-overlay').classList.remove('show');
+  document.getElementById('timesup-overlay').classList.remove('show');
+
+  const timeUsed = Math.floor((Date.now() - startTime) / 1000);
+  const mUsed = Math.floor(timeUsed/60), sUsed = timeUsed%60;
+  const writing = document.getElementById('writing-answer').value.trim();
+
+  let readingScore = 0, listeningScore = 0;
+  const answers = {};
+  for (const [q, correct] of Object.entries(ANSWERS)) {
+    const sel = document.querySelector(`input[name="${q}"]:checked`);
+    answers[q] = sel ? sel.value : '';
+    const ok = answers[q] === correct;
+    if (ok) { ['q1','q2','q3','q4','q5'].includes(q) ? readingScore++ : listeningScore++; }
+  }
+
+  // Send to Apps Script if configured
+  if (SCRIPT_URL) {
+    document.getElementById('sending-overlay').classList.add('show');
+    try {
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: studentName,
+          timestamp: new Date().toISOString(),
+          timeUsed: mUsed + 'm ' + sUsed + 's',
+          answers,
+          readingScore: readingScore + '/5',
+          listeningScore: listeningScore + '/3',
+          writing
+        })
+      });
+      document.getElementById('sending-msg').textContent = '✓ Answers saved successfully.';
+      await new Promise(r => setTimeout(r, 1200));
+    } catch(e) {
+      document.getElementById('sending-msg').textContent = 'Could not reach server — showing results locally.';
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    document.getElementById('sending-overlay').classList.remove('show');
+  }
+
+  // Hide exam, show results
+  ['header','progress-bar','section-nav','main','bottom-nav'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+
+  document.getElementById('res-reading').textContent = readingScore + '/5';
+  document.getElementById('res-listening').textContent = listeningScore + '/3';
+  document.getElementById('res-time').textContent = mUsed + 'm ' + sUsed + 's';
+
+  const tbody = document.getElementById('results-tbody');
+  tbody.innerHTML = '';
+  for (const [q, correct] of Object.entries(ANSWERS)) {
+    const ok = answers[q] === correct;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${Q_LABELS[q]}</td><td>${answers[q]||'—'}</td><td>${correct}</td><td class="${ok?'correct':'incorrect'}">${ok?'✓ Correct':'✗ Incorrect'}</td>`;
+    tbody.appendChild(tr);
+  }
+
+  document.getElementById('writing-preview').textContent = writing || '(No answer written)';
+  document.getElementById('submitted-screen').style.display = 'block';
+  document.getElementById('setup-guide').style.display = 'none';
+  window.scrollTo(0,0);
+}
+
+// ── Anti-cheat ──
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && ['c','v','a','u','s','p'].includes(e.key.toLowerCase())) {
+    if (e.target.tagName !== 'TEXTAREA') e.preventDefault();
+  }
+  if (e.key==='F12' || (e.ctrlKey&&e.shiftKey&&['I','J','C'].includes(e.key))) e.preventDefault();
+});
+document.getElementById('writing-answer').addEventListener('paste', e => e.preventDefault());
+
+// ── Setup guide script content ──
+const APPS_SCRIPT = `function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+
+    // Write headers on first run
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        "Timestamp", "Name", "Time Used",
+        "Q1","Q2","Q3","Q4","Q5","Q6","Q7","Q8",
+        "Reading Score", "Listening Score", "Writing"
+      ]);
+      sheet.getRange(1, 1, 1, 14).setFontWeight("bold")
+           .setBackground("#1A4C8B").setFontColor("#ffffff");
+    }
+
+    var d = JSON.parse(e.postData.contents);
+    var a = d.answers;
+
+    sheet.appendRow([
+      new Date(d.timestamp),
+      d.name,
+      d.timeUsed,
+      a.q1||"", a.q2||"", a.q3||"", a.q4||"", a.q5||"",
+      a.q6||"", a.q7||"", a.q8||"",
+      d.readingScore,
+      d.listeningScore,
+      d.writing
+    ]);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({status:"ok"}))
+      .setMimeType(ContentService.MimeType.JSON);
+
+  } catch(err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({status:"error", message: err.toString()}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+document.getElementById('script-code').textContent = APPS_SCRIPT;
+
+function copyScript() {
+  navigator.clipboard.writeText(APPS_SCRIPT).then(() => {
+    const btn = event.target;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = 'Copy script to clipboard', 2000);
+  });
+}
+</script>
+</body>
+</html>
